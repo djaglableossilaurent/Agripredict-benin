@@ -1,4 +1,4 @@
-"""Modèles de prévision. Plusieurs candidats sont comparés par validation glissante."""
+"""Modèles de prévision. Plusieurs candidats sont comparés en les testant sur les années passées."""
 from functools import partial
 
 import numpy as np
@@ -34,7 +34,7 @@ MODELES = {
 
 
 def evaluer(df, cible):
-    """Validation glissante. Pour chaque date d'origine, on entraîne sur le passé
+    """Test sur les années passées. Pour chaque date d'origine, on entraîne sur le passé
     puis on prévoit les années suivantes. Retourne l'erreur moyenne en pourcentage de chaque modèle."""
     n = len(df)
     if n < MIN_ANNEES:
