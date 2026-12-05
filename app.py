@@ -3,7 +3,7 @@ import streamlit as st
 from supabase import create_client
 
 from etl import charger_vers_supabase
-from modele import backtest, prevoir, production_scenario
+from modele import prevoir, production_scenario
 
 st.set_page_config(page_title="AgriPredict Bénin", layout="wide")
 st.title("AgriPredict Bénin")
@@ -77,7 +77,7 @@ with onglet1:
     c2.subheader("Rendement céréalier (kg/ha)")
     c2.line_chart(df.set_index("annee")["rendement_cereales_kg_ha"])
     st.subheader("Superficie céréalière (ha)")
-    st.line_chart(df.set_index("annee")["superficie_cereales_ha"])
+    st.line_chart(df.assign(annee=df["annee"].astype(str)).set_index("annee")["superficie_cereales_ha"])
     st.dataframe(df[["annee"] + NUM].sort_values("annee", ascending=False), hide_index=True)
 
 with onglet2:
@@ -90,27 +90,26 @@ with onglet2:
     horizon = st.slider("Horizon (années)", 1, 10, 5)
     cible = cible_nom[choix]
 
-    futur = prevoir(df, cible, horizon)
-    hist = df.set_index("annee")[[cible]].rename(columns={cible: "Observé"})
-    proj = futur.set_index("annee")[[cible]].rename(columns={cible: "Projection"})
-    st.line_chart(pd.concat([hist, proj], axis=1))
-    st.dataframe(futur.rename(columns={cible: choix}), hide_index=True)
+    futur, nom_modele, scores = prevoir(df, cible, horizon)
+    hist = df.assign(annee=df["annee"].astype(str)).set_index("annee")[[cible]].rename(columns={cible: "Observé"})
+    proj = futur.assign(annee=futur["annee"].astype(str)).set_index("annee")[[cible]].rename(columns={cible: "Projection"})
+    st.line_chart(pd.concat([hist.tail(40), proj], axis=0))
+    st.dataframe(futur.assign(annee=futur["annee"].astype(str)).rename(columns={cible: choix}), hide_index=True)
 
-    bt = backtest(df, cible)
-    st.subheader("Fiabilité du modèle")
-    if bt is None:
-        st.info("Série trop courte pour un test de validation.")
+    st.subheader("Choix du modèle")
+    if scores is None:
+        st.info("Série trop courte pour comparer les modèles.")
     else:
-        m1, m2 = st.columns(2)
-        m1.metric(f"Erreur du modèle de tendance (MAPE, {bt['n_test']} dernières années)", f"{bt['mape_tendance']:.1f} %")
-        m2.metric("Erreur du modèle naïf (dernière valeur connue)", f"{bt['mape_naif']:.1f} %")
-        if bt["mape_tendance"] < bt["mape_naif"]:
-            st.caption("Le modèle de tendance fait mieux que la référence naïve sur la période de test.")
-        else:
-            st.caption("Le modèle de tendance ne fait pas mieux que la référence naïve sur la période de test : "
-                       "la projection est à interpréter avec prudence.")
-    st.caption("Régression linéaire sur l'année, validée sur les dernières années retenues à l'écart de l'entraînement. "
-               "Les chocs climatiques et économiques ne sont pas modélisés.")
+        st.markdown(f"Modèle retenu automatiquement : **{nom_modele}**")
+        tableau = pd.DataFrame(
+            {"Modèle": list(scores), "Erreur moyenne (MAPE, %)": [round(v, 1) for v in scores.values()]}
+        ).sort_values("Erreur moyenne (MAPE, %)")
+        st.dataframe(tableau, hide_index=True)
+        if nom_modele.startswith("Référence naïve"):
+            st.caption("Aucun modèle de tendance ne fait mieux que la dernière valeur connue sur cette variable : "
+                       "la projection reste plate et doit être interprétée avec prudence.")
+    st.caption("Chaque modèle est évalué par validation glissante : entraînement sur le passé, prévision des 3 années "
+               "suivantes, répété sur 8 dates récentes. Les chocs climatiques et économiques ne sont pas modélisés.")
 
 with onglet3:
     st.markdown("Production (t) = rendement (kg/ha) × superficie (ha) ÷ 1000. "
@@ -118,8 +117,8 @@ with onglet3:
     dern = df.iloc[-1]
     r_lo, r_hi = float(df[NUM[0]].min()) * 0.8, float(df[NUM[0]].max()) * 1.3
     s_lo, s_hi = float(df[NUM[2]].min()) * 0.8, float(df[NUM[2]].max()) * 1.3
-    rend = st.slider("Rendement (kg/ha)", r_lo, r_hi, float(dern[NUM[0]]), step=10.0)
-    sup = st.slider("Superficie céréalière (ha)", s_lo, s_hi, float(dern[NUM[2]]), step=5000.0)
+    rend = st.slider("Rendement (kg/ha)", r_lo, r_hi, float(dern[NUM[0]]), step=10.0, format="%.0f")
+    sup = st.slider("Superficie céréalière (ha)", s_lo, s_hi, float(dern[NUM[2]]), step=5000.0, format="%.0f")
     prod = production_scenario(rend, sup)
     ref = float(dern[NUM[1]])
     st.metric("Production du scénario", f"{prod:,.0f} tonnes".replace(",", " "),
