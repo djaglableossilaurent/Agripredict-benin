@@ -8,9 +8,10 @@ from modele import prevoir, production_scenario
 st.set_page_config(page_title="AgriPredict Bénin", layout="wide")
 st.title("AgriPredict Bénin")
 st.markdown(
-    "Pipeline de données agricoles : collecte automatisée des séries officielles du Bénin "
-    "(FAOSTAT via l'API de la Banque Mondiale), stockage PostgreSQL (Supabase), "
-    "prévision de tendance et simulateur de scénario."
+    "Analyse et prévision de la production céréalière du Bénin à partir des données officielles de la FAO. "
+    "Les séries sont collectées automatiquement par l'interface de la Banque mondiale, "
+    "stockées dans une base PostgreSQL sur Supabase, puis utilisées pour comparer plusieurs modèles "
+    "de prévision et simuler des scénarios."
 )
 
 CLES = ["SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_KEY"]
@@ -25,7 +26,7 @@ def secret(nom):
 
 manquantes = [k for k in CLES if not secret(k)]
 if manquantes:
-    st.error("Secrets manquants dans Streamlit Cloud : " + ", ".join(manquantes))
+    st.error("Secrets manquants dans Streamlit Cloud, " + ", ".join(manquantes))
     st.stop()
 
 
@@ -41,7 +42,7 @@ def lire():
 
 
 st.sidebar.header("Pipeline ETL")
-if st.sidebar.button("Synchroniser avec l'API FAO / Banque Mondiale"):
+if st.sidebar.button("Synchroniser les données officielles"):
     try:
         with st.spinner("Extraction et chargement en cours..."):
             ecriture = create_client(secret("SUPABASE_URL"), secret("SUPABASE_SERVICE_KEY"))
@@ -49,12 +50,12 @@ if st.sidebar.button("Synchroniser avec l'API FAO / Banque Mondiale"):
             st.cache_data.clear()
         st.sidebar.success(f"{n} années synchronisées.")
     except Exception as e:
-        st.sidebar.error(f"Échec de la synchronisation : {e}")
+        st.sidebar.error(f"Échec de la synchronisation. Détail technique, {e}")
 
 try:
     df = lire()
 except Exception as e:
-    st.error(f"Lecture de la base impossible : {e}")
+    st.error(f"Lecture de la base impossible. Détail technique, {e}")
     st.stop()
 
 if df.empty:
@@ -66,28 +67,28 @@ df[NUM] = df[NUM].astype(float)
 df["annee"] = df["annee"].astype(int)
 df = df.sort_values("annee").reset_index(drop=True)
 
-st.sidebar.caption(f"Données : {df['annee'].min()} à {df['annee'].max()} ({len(df)} années)")
+st.sidebar.caption(f"Données de {df['annee'].min()} à {df['annee'].max()}, soit {len(df)} années")
 
 onglet1, onglet2, onglet3 = st.tabs(["Données historiques", "Prévision de tendance", "Simulateur de scénario"])
 
 with onglet1:
     c1, c2 = st.columns(2)
-    c1.subheader("Production céréalière (tonnes)")
+    c1.subheader("Production céréalière en tonnes")
     c1.line_chart(df.assign(annee=df["annee"].astype(str)).set_index("annee")["production_cereales_tonnes"])
-    c2.subheader("Rendement céréalier (kg/ha)")
+    c2.subheader("Rendement céréalier en kilos par hectare")
     c2.line_chart(df.assign(annee=df["annee"].astype(str)).set_index("annee")["rendement_cereales_kg_ha"])
-    st.subheader("Superficie céréalière (ha)")
+    st.subheader("Superficie céréalière en hectares")
     st.line_chart(df.assign(annee=df["annee"].astype(str)).set_index("annee")["superficie_cereales_ha"])
     st.dataframe(df[["annee"] + NUM].sort_values("annee", ascending=False), hide_index=True)
 
 with onglet2:
     cible_nom = {
-        "Production (tonnes)": "production_cereales_tonnes",
-        "Rendement (kg/ha)": "rendement_cereales_kg_ha",
-        "Superficie (ha)": "superficie_cereales_ha",
+        "Production en tonnes": "production_cereales_tonnes",
+        "Rendement en kilos par hectare": "rendement_cereales_kg_ha",
+        "Superficie en hectares": "superficie_cereales_ha",
     }
     choix = st.selectbox("Variable à prévoir", list(cible_nom))
-    horizon = st.slider("Horizon (années)", 1, 10, 5)
+    horizon = st.slider("Horizon en années", 1, 10, 5)
     cible = cible_nom[choix]
 
     futur, nom_modele, scores = prevoir(df, cible, horizon)
@@ -103,25 +104,25 @@ with onglet2:
     if scores is None:
         st.info("Série trop courte pour comparer les modèles.")
     else:
-        st.markdown(f"Modèle retenu automatiquement : **{nom_modele}**")
+        st.markdown(f"Modèle retenu automatiquement, **{nom_modele}**")
         tableau = pd.DataFrame(
             {"Modèle": list(scores), "Erreur moyenne (MAPE, %)": [round(v, 1) for v in scores.values()]}
         ).sort_values("Erreur moyenne (MAPE, %)")
         st.dataframe(tableau, hide_index=True)
         if nom_modele.startswith("Référence naïve"):
-            st.caption("Aucun modèle de tendance ne fait mieux que la dernière valeur connue sur cette variable : "
+            st.caption("Aucun modèle de tendance ne fait mieux que la dernière valeur connue sur cette variable, "
                        "la projection reste plate et doit être interprétée avec prudence.")
-    st.caption("Chaque modèle est évalué par validation glissante : entraînement sur le passé, prévision des 3 années "
+    st.caption("Chaque modèle est évalué par validation glissante, avec un entraînement sur le passé puis une prévision des 3 années "
                "suivantes, répété sur 8 dates récentes. Les chocs climatiques et économiques ne sont pas modélisés.")
 
 with onglet3:
-    st.markdown("Production (t) = rendement (kg/ha) × superficie (ha) ÷ 1000. "
+    st.markdown("La production en tonnes est égale au rendement en kilos par hectare multiplié par la superficie en hectares, divisé par 1000. "
                 "Ajustez les deux leviers pour comparer à la dernière année observée.")
     dern = df.iloc[-1]
     r_lo, r_hi = float(df[NUM[0]].min()) * 0.8, float(df[NUM[0]].max()) * 1.3
     s_lo, s_hi = float(df[NUM[2]].min()) * 0.8, float(df[NUM[2]].max()) * 1.3
-    rend = st.slider("Rendement (kg/ha)", r_lo, r_hi, float(dern[NUM[0]]), step=10.0, format="%.0f")
-    sup = st.slider("Superficie céréalière (ha)", s_lo, s_hi, float(dern[NUM[2]]), step=5000.0, format="%.0f")
+    rend = st.slider("Rendement en kilos par hectare", r_lo, r_hi, float(dern[NUM[0]]), step=10.0, format="%.0f")
+    sup = st.slider("Superficie céréalière en hectares", s_lo, s_hi, float(dern[NUM[2]]), step=5000.0, format="%.0f")
     prod = production_scenario(rend, sup)
     ref = float(dern[NUM[1]])
     st.metric("Production du scénario", f"{prod:,.0f} tonnes".replace(",", " "),
