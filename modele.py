@@ -1,4 +1,4 @@
-"""Modeles de prevision : plusieurs candidats, choix par validation glissante."""
+"""Modèles de prévision. Plusieurs candidats sont comparés par validation glissante."""
 from functools import partial
 
 import numpy as np
@@ -34,8 +34,8 @@ MODELES = {
 
 
 def evaluer(df, cible):
-    """Validation glissante : pour chaque date d'origine, on entraine sur le passe
-    et on prevoit les H annees suivantes. Retourne {modele: MAPE moyen en %}."""
+    """Validation glissante. Pour chaque date d'origine, on entraîne sur le passé
+    puis on prévoit les années suivantes. Retourne l'erreur moyenne en pourcentage de chaque modèle."""
     n = len(df)
     if n < MIN_ANNEES:
         return None
@@ -54,7 +54,7 @@ def meilleur_modele(scores):
 
 
 def prevoir(df, cible, horizon=5, nom=None):
-    """Prevision avec le modele `nom` (par defaut le meilleur en validation)."""
+    """Prévision avec le modèle choisi, ou avec le meilleur modèle de la validation par défaut."""
     scores = evaluer(df, cible)
     if nom is None:
         nom = meilleur_modele(scores) if scores else "Tendance linéaire, 10 dernières années"
@@ -65,5 +65,5 @@ def prevoir(df, cible, horizon=5, nom=None):
 
 
 def production_scenario(rendement_kg_ha, superficie_ha):
-    """Identite agronomique : production (t) = rendement (kg/ha) x superficie (ha) / 1000."""
+    """Calcule la production en tonnes en multipliant le rendement par la superficie puis en divisant par 1000."""
     return rendement_kg_ha * superficie_ha / 1000.0
