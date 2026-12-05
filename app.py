@@ -109,10 +109,10 @@ with onglet2:
             {"Modèle": list(scores), "Erreur moyenne (MAPE, %)": [round(v, 1) for v in scores.values()]}
         ).sort_values("Erreur moyenne (MAPE, %)")
         st.dataframe(tableau, hide_index=True)
-        if nom_modele.startswith("Référence naïve"):
+        if nom_modele.startswith("Modèle de base"):
             st.caption("Aucun modèle de tendance ne fait mieux que la dernière valeur connue sur cette variable. "
                        "La projection reste plate et doit être interprétée avec prudence.")
-    st.caption("Chaque modèle est testé sur le passé, entraîné sur les données anciennes puis prévoit les 3 années "
+    st.caption("Chaque modèle est testé sur le passé. Il est entraîné sur les données anciennes puis il prévoit les 3 années "
                "suivantes. Ce test est répété sur 8 dates récentes. Les chocs climatiques et économiques ne sont pas modélisés.")
 
 with onglet3:
