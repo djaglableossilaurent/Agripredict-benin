@@ -25,7 +25,7 @@ def _tendance(train, cible, annees, fenetre=None, log=False):
 
 
 MODELES = {
-    "Référence naïve, dernière valeur connue": _naif,
+    "Modèle de base, dernière valeur connue": _naif,
     "Tendance linéaire, toute la série": partial(_tendance),
     "Tendance linéaire, 10 dernières années": partial(_tendance, fenetre=10),
     "Tendance linéaire, 20 dernières années": partial(_tendance, fenetre=20),
