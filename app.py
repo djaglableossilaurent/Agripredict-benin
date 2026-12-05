@@ -110,10 +110,10 @@ with onglet2:
         ).sort_values("Erreur moyenne (MAPE, %)")
         st.dataframe(tableau, hide_index=True)
         if nom_modele.startswith("Référence naïve"):
-            st.caption("Aucun modèle de tendance ne fait mieux que la dernière valeur connue sur cette variable, "
-                       "la projection reste plate et doit être interprétée avec prudence.")
-    st.caption("Chaque modèle est évalué par validation glissante, avec un entraînement sur le passé puis une prévision des 3 années "
-               "suivantes, répété sur 8 dates récentes. Les chocs climatiques et économiques ne sont pas modélisés.")
+            st.caption("Aucun modèle de tendance ne fait mieux que la dernière valeur connue sur cette variable. "
+                       "La projection reste plate et doit être interprétée avec prudence.")
+    st.caption("Chaque modèle est testé sur le passé. Il est entraîné sur les données anciennes puis il prévoit les 3 années "
+               "suivantes. Ce test est répété sur 8 dates récentes. Les chocs climatiques et économiques ne sont pas modélisés.")
 
 with onglet3:
     st.markdown("La production en tonnes est égale au rendement en kilos par hectare multiplié par la superficie en hectares, divisé par 1000. "
