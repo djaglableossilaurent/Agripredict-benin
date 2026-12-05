@@ -1,4 +1,4 @@
-"""Collecte des donnees agricoles du Benin (FAOSTAT via API Banque Mondiale)."""
+"""Collecte des données agricoles du Bénin issues de FAOSTAT par l'interface de la Banque mondiale."""
 import json
 import os
 
@@ -16,7 +16,7 @@ COLONNES = list(INDICATEURS.values())
 
 
 def telecharger_indicateur(code, session=requests):
-    """Retourne la liste des observations d'un indicateur (toutes pages)."""
+    """Retourne toutes les observations d'un indicateur, page après page."""
     observations, page = [], 1
     while True:
         r = session.get(
@@ -36,7 +36,7 @@ def telecharger_indicateur(code, session=requests):
 
 
 def collecter_donnees(session=requests):
-    """Fusionne les indicateurs par annee et ne garde que les annees completes."""
+    """Fusionne les indicateurs par année et ne garde que les années complètes."""
     par_annee = {}
     for code, colonne in INDICATEURS.items():
         for obs in telecharger_indicateur(code, session):
@@ -49,7 +49,7 @@ def collecter_donnees(session=requests):
         raise ValueError("Donnees insuffisantes : au moins un indicateur est vide.")
     df = df.dropna(subset=COLONNES).sort_values("annee")
     df["annee"] = df["annee"].astype(int)
-    # to_json garantit des types Python natifs (pas de numpy) pour l'envoi a Supabase
+    # La conversion par to_json donne des types Python natifs, ce qui évite les erreurs d'envoi vers Supabase
     return json.loads(df.to_json(orient="records"))
 
 
@@ -63,4 +63,4 @@ if __name__ == "__main__":
     from supabase import create_client
 
     client = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"])
-    print(f"{charger_vers_supabase(client)} annees synchronisees.")
+    print(f"{charger_vers_supabase(client)} années synchronisées.")
