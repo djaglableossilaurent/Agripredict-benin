@@ -1,4 +1,4 @@
--- AgriPredict Benin : schema Supabase
+-- AgriPredict Bénin, schéma de la base Supabase
 DROP TABLE IF EXISTS recoltes_benin;
 DROP TABLE IF EXISTS agri_benin_fao;
 
@@ -13,6 +13,11 @@ CREATE TABLE agri_benin_fao (
 
 ALTER TABLE agri_benin_fao ENABLE ROW LEVEL SECURITY;
 
--- Lecture publique uniquement. Aucune policy d'ecriture :
--- seule la cle service_role (qui ignore RLS) peut inserer ou modifier.
+-- Lecture publique uniquement. Aucune règle d'écriture n'est définie.
+-- Seule la clé service_role peut insérer ou modifier car elle ignore ces règles.
 CREATE POLICY "Lecture publique" ON agri_benin_fao FOR SELECT USING (true);
+
+-- Droits d'accès obligatoires sur les projets Supabase récents
+GRANT USAGE ON SCHEMA public TO anon, service_role;
+GRANT SELECT ON public.agri_benin_fao TO anon;
+GRANT SELECT, INSERT, UPDATE ON public.agri_benin_fao TO service_role;
