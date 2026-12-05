@@ -73,9 +73,9 @@ onglet1, onglet2, onglet3 = st.tabs(["Données historiques", "Prévision de tend
 with onglet1:
     c1, c2 = st.columns(2)
     c1.subheader("Production céréalière (tonnes)")
-    c1.line_chart(df.set_index("annee")["production_cereales_tonnes"])
+    c1.line_chart(df.assign(annee=df["annee"].astype(str)).set_index("annee")["production_cereales_tonnes"])
     c2.subheader("Rendement céréalier (kg/ha)")
-    c2.line_chart(df.set_index("annee")["rendement_cereales_kg_ha"])
+    c2.line_chart(df.assign(annee=df["annee"].astype(str)).set_index("annee")["rendement_cereales_kg_ha"])
     st.subheader("Superficie céréalière (ha)")
     st.line_chart(df.assign(annee=df["annee"].astype(str)).set_index("annee")["superficie_cereales_ha"])
     st.dataframe(df[["annee"] + NUM].sort_values("annee", ascending=False), hide_index=True)
