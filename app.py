@@ -112,7 +112,7 @@ with onglet2:
         if nom_modele.startswith("Référence naïve"):
             st.caption("Aucun modèle de tendance ne fait mieux que la dernière valeur connue sur cette variable. "
                        "La projection reste plate et doit être interprétée avec prudence.")
-    st.caption("Chaque modèle est testé sur le passé. Il est entraîné sur les données anciennes puis il prévoit les 3 années "
+    st.caption("Chaque modèle est testé sur le passé, entraîné sur les données anciennes puis prévoit les 3 années "
                "suivantes. Ce test est répété sur 8 dates récentes. Les chocs climatiques et économiques ne sont pas modélisés.")
 
 with onglet3:
