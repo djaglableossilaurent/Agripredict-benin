@@ -94,7 +94,10 @@ with onglet2:
     hist = df.assign(annee=df["annee"].astype(str)).set_index("annee")[[cible]].rename(columns={cible: "Observé"})
     proj = futur.assign(annee=futur["annee"].astype(str)).set_index("annee")[[cible]].rename(columns={cible: "Projection"})
     st.line_chart(pd.concat([hist.tail(40), proj], axis=0))
-    st.dataframe(futur.assign(annee=futur["annee"].astype(str)).rename(columns={cible: choix}), hide_index=True)
+    affichage = futur.copy()
+    affichage[cible] = affichage[cible].round(0).astype("int64")
+    affichage["annee"] = affichage["annee"].astype(str)
+    st.dataframe(affichage.rename(columns={"annee": "Année", cible: choix}), hide_index=True)
 
     st.subheader("Choix du modèle")
     if scores is None:
